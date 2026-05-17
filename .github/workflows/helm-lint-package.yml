@@ -1,0 +1,35 @@
+name: Helm Lint and Package
+
+on:
+  push:
+    paths:
+      - 'helm/**'
+  pull_request:
+    paths:
+      - 'helm/**'
+
+jobs:
+  helm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: 'v3.18.0'
+
+      - name: Lint Helm charts
+        run: |
+          helm lint helm/user-service
+          helm lint helm/order-service
+          helm lint helm/payment-service
+
+      - name: Package Helm charts
+        run: |
+          mkdir -p .helm-packages
+          helm package helm/user-service -d .helm-packages
+          helm package helm/order-service -d .helm-packages
+          helm package helm/payment-service -d .helm-packages

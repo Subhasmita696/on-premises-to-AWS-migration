@@ -1,0 +1,26 @@
+replicaCount: 2
+
+image:
+  repository: REPLACE_WITH_ECR_REGISTRY/order-service
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 3000
+
+env:
+  - name: NODE_ENV
+    value: production
+  - name: DATABASE_URL
+    value: postgresql://app_user:app_password@postgres:5432/microservices_db
+  - name: REDIS_URL
+    value: redis://redis:6379
+
+resources: {}
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

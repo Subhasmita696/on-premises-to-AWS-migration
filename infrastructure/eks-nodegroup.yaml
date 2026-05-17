@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: AWS EKS managed node group stack for worker nodes.
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: demo-eks-cluster
+  NodeGroupName:
+    Type: String
+    Default: demo-nodegroup
+  NodeRoleName:
+    Type: String
+    Default: eks-nodegroup-role
+  SubnetIds:
+    Type: CommaDelimitedList
+    Description: Private subnet IDs for the node group.
+  InstanceTypes:
+    Type: CommaDelimitedList
+    Default: t3.medium
+    Description: EC2 instance types for the node group.
+  DesiredSize:
+    Type: Number
+    Default: 2
+  MinSize:
+    Type: Number
+    Default: 1
+  MaxSize:
+    Type: Number
+    Default: 3
+
+Resources:
+  EksNodeGroupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref NodeRoleName
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - ec2.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+        - arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+      Tags:
+        - Key: Name
+          Value: !Sub '${NodeGroupName}-role'
+
+  EksNodeGroup:
+    Type: AWS::EKS::Nodegroup
+    Properties:
+      ClusterName: !Ref ClusterName
+      NodegroupName: !Ref NodeGroupName
+      Subnets: !Ref SubnetIds
+      NodeRole: !GetAtt EksNodeGroupRole.Arn
+      ScalingConfig:
+        DesiredSize: !Ref DesiredSize
+        MinSize: !Ref MinSize
+        MaxSize: !Ref MaxSize
+      InstanceTypes: !Ref InstanceTypes
+      DiskSize: 20
+      AmiType: AL2_x86_64
+      RemoteAccess:
+        Ec2SshKey: ''
+      Labels:
+        role: worker
+      Tags:
+        Name: !Sub '${ClusterName}-${NodeGroupName}'
+
+Outputs:
+  NodeGroupArn:
+    Description: EKS managed node group ARN
+    Value: !GetAtt EksNodeGroup.Arn
+  NodeGroupRoleArn:
+    Description: IAM role ARN for node group
+    Value: !GetAtt EksNodeGroupRole.Arn

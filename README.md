@@ -1,121 +1,132 @@
-# On-Premises to AWS Migration - Microservices Architecture
+# On-Premises to AWS Migration - Microservices Demo
 
 ## Project Overview
 
-This repository contains a comprehensive guide and implementation for migrating on-premises microservices applications to Amazon Web Services (AWS).
+This repository is now shaped for a microservices demo with a working local Docker Compose stack, AWS EKS infrastructure templates, Helm deployments, and Argo CD application manifests.
 
-## Repository Structure
+## Current Repository Structure
 
 ```
-├── docs/                          # Documentation
-│   ├── MIGRATION_GUIDE.md        # Step-by-step migration guide
-│   ├── ARCHITECTURE.md           # AWS architecture design
-│   ├── SECURITY.md               # Security best practices
-│   └── COST_OPTIMIZATION.md      # Cost optimization strategies
-├── infrastructure/               # Infrastructure as Code
-│   ├── terraform/               # Terraform configurations
-│   ├── cloudformation/          # CloudFormation templates
-│   └── vpc-setup.yaml           # VPC and networking setup
-├── microservices/               # Microservices applications
-│   ├── user-service/            # User management service
-│   ├── order-service/           # Order processing service
-│   └── payment-service/         # Payment processing service
-├── .github/workflows/           # CI/CD pipelines
-│   ├── deploy.yml              # Deployment workflow
-│   ├── build-test.yml          # Build and test workflow
-│   └── security-scan.yml       # Security scanning workflow
-├── scripts/                     # Utility scripts
-│   ├── setup-aws.sh            # AWS environment setup
-│   ├── deploy-services.sh      # Service deployment script
-│   └── configure-ecr.sh        # ECR configuration
-└── docker-compose.yml          # Local development setup
+├── .github/
+│   └── workflows/
+│       ├── deploy.yml
+│       ├── helm-lint-package.yml
+│       ├── security-scan.yml
+│       └── test.yml
+├── argocd/
+│   ├── app-of-apps.yaml
+│   ├── user-service-app.yaml
+│   ├── order-service-app.yaml
+│   └── payment-service-app.yaml
+├── helm/
+│   ├── user-service/
+│   ├── order-service/
+│   └── payment-service/
+├── infrastructure/
+│   ├── eks-vpc.yaml
+│   ├── eks-cluster.yaml
+│   ├── eks-nodegroup.yaml
+│   └── task-definition.json
+├── microservices/
+│   ├── user-service/
+│   ├── order-service/
+│   └── payment-service/
+├── scripts/
+│   ├── setup-aws.sh
+│   ├── deploy-services.sh
+│   └── init.sql
+├── docker-compose.yml
+├── ARCHITECTURE_DIAGRAMS.md     # System architecture diagram
+└── LICENSE
 ```
 
-## Quick Start
+> Note: The `docs/` folder is present but currently empty. The root `README.md` is the main documentation entry point.
 
-### Prerequisites
-- AWS Account
-- GitHub Account
-- Docker installed locally
-- AWS CLI configured
-- Git installed
+## Microservices
 
-### Step 1: Clone the Repository
-```bash
-git clone https://github.com/Subhasmita696/on-premises-to-AWS-migration.git
-cd on-premises-to-AWS-migration
-```
+Each service is packaged separately and includes its own Dockerfile, Node.js app, and package manifest:
 
-### Step 2: Setup AWS Environment
-```bash
-chmod +x scripts/setup-aws.sh
-./scripts/setup-aws.sh
-```
+- `microservices/user-service/`
+- `microservices/order-service/`
+- `microservices/payment-service/`
 
-### Step 3: Configure AWS Credentials
-```bash
-aws configure
-```
+Each service exposes a health endpoint and supports basic CRUD-style API operations for the demo.
 
-### Step 4: Deploy to AWS
-```bash
-chmod +x scripts/deploy-services.sh
-./scripts/deploy-services.sh
-```
+## DevOps / Deployment
 
-## Migration Timeline
+### Local development
+- `docker-compose.yml` runs the three microservices plus PostgreSQL and Redis
+- `scripts/init.sql` initializes the local database schema for users, orders, and payments
 
-| Phase | Duration | Tasks |
-|-------|----------|-------|
-| **Assessment** | Week 1-2 | Inventory services, plan architecture |
-| **Preparation** | Week 3-4 | Containerize services, setup CI/CD |
-| **Testing** | Week 5-6 | UAT, performance testing |
-| **Deployment** | Week 7-8 | Canary deployment, monitoring |
-| **Cutover** | Week 9 | Production migration |
+### AWS infrastructure
+- `infrastructure/eks-vpc.yaml` creates VPC, subnets, NAT gateway, and routing for EKS
+- `infrastructure/eks-cluster.yaml` creates an EKS cluster with IAM role
+- `infrastructure/eks-nodegroup.yaml` creates a managed node group for workers
+- `infrastructure/task-definition.json` is a placeholder ECS task definition example
 
-## AWS Services Used
+### Helm deployment
+- `helm/user-service/`
+- `helm/order-service/`
+- `helm/payment-service/`
 
-- **ECS Fargate** - Container orchestration
-- **ALB** - Application Load Balancer
-- **RDS** - Managed relational database
-- **ElastiCache** - In-memory caching
-- **S3** - Object storage
-- **CloudWatch** - Monitoring and logging
-- **CloudFormation** - Infrastructure as Code
-- **ECR** - Container registry
+Each chart contains deployment and service manifests, plus values for image repository and environment variables.
 
-## Key Features
+### Argo CD
+- `argocd/app-of-apps.yaml` defines a parent Argo CD application
+- `argocd/user-service-app.yaml`
+- `argocd/order-service-app.yaml`
+- `argocd/payment-service-app.yaml`
 
-✅ **Containerized Microservices** - Docker containers for each service  
-✅ **CI/CD Pipeline** - GitHub Actions for automated deployment  
-✅ **Infrastructure as Code** - Terraform and CloudFormation templates  
-✅ **Security** - SSL/TLS, IAM policies, security groups  
-✅ **Monitoring** - CloudWatch dashboards and alarms  
-✅ **High Availability** - Multi-AZ deployment  
-✅ **Auto-scaling** - Dynamic scaling based on load  
+These Argo CD manifests are ready to sync Helm charts from this repository.
 
-## Getting Help
+### GitHub Actions
+- `.github/workflows/deploy.yml` — deployment workflow
+- `.github/workflows/test.yml` — unit/test workflow
+- `.github/workflows/security-scan.yml` — scan workflow
+- `.github/workflows/helm-lint-package.yml` — Helm lint/package workflow
 
-- 📖 See [MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) for detailed steps
-- 🏗️ See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for system design
-- 🔒 See [SECURITY.md](docs/SECURITY.md) for security guidelines
-- 💰 See [COST_OPTIMIZATION.md](docs/COST_OPTIMIZATION.md) for cost tips
+## DevOps Notes
 
-## Contributing
+- The repository is currently focused on EKS and Helm deployment, not ECS production deployment.
+- The local demo stack is ready to run with Docker Compose.
+- Image repository values in `helm/*/values.yaml` should be updated with your registry.
+- Argo CD apps assume a GitHub repo URL and a Kubernetes cluster with Argo CD installed.
 
-1. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-2. Commit your changes (`git commit -m 'Add AmazingFeature'`)
-3. Push to the branch (`git push origin feature/AmazingFeature`)
-4. Open a Pull Request
+## How to use
+
+1. Build and run locally:
+   ```bash
+   docker compose up --build
+   ```
+
+2. Initialize local DB schema:
+   - The `postgres` service mounts `scripts/init.sql` into the container.
+
+3. Deploy Helm charts when ready:
+   ```bash
+   helm install user-service helm/user-service
+   helm install order-service helm/order-service
+   helm install payment-service helm/payment-service
+   ```
+
+4. Sync Argo CD apps after installing Argo CD:
+   - Create the `argocd` namespace and apply `argocd/app-of-apps.yaml`
+
+## What is complete
+
+- Separate microservice apps are present and runnable
+- Separate Dockerfiles exist for every service
+- EKS infrastructure templates are provided
+- Helm charts are provided for each service
+- Argo CD application manifests are provided
+- CI workflows exist for testing, security scanning, deployment, and Helm packaging
+
+## What still needs configuration
+
+- Replace `REPLACE_WITH_ECR_REGISTRY` values in `helm/*/values.yaml`
+- Configure AWS credentials and cluster access
+- Confirm the `docs/` folder contents if you want added documentation
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Contact & Support
-
-For questions or support, please open an issue in the GitHub repository.
-
----
-
-**Last Updated**: May 17, 2026
+This project is licensed under the MIT License.

@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: AWS EKS cluster stack with IAM roles and cluster definition.
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: demo-eks-cluster
+  RoleName:
+    Type: String
+    Default: eks-cluster-role
+  SubnetIds:
+    Type: CommaDelimitedList
+    Description: Private subnet IDs for EKS cluster.
+  SecurityGroupIds:
+    Type: CommaDelimitedList
+    Description: Optional security groups to attach to the EKS cluster.
+  KubernetesVersion:
+    Type: String
+    Default: "1.28"
+
+Resources:
+  EksClusterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - eks.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+        - arn:aws:iam::aws:policy/AmazonEKSServicePolicy
+      Tags:
+        - Key: Name
+          Value: !Sub '${ClusterName}-role'
+
+  EksCluster:
+    Type: AWS::EKS::Cluster
+    Properties:
+      Name: !Ref ClusterName
+      Version: !Ref KubernetesVersion
+      RoleArn: !GetAtt EksClusterRole.Arn
+      ResourcesVpcConfig:
+        SubnetIds: !Ref SubnetIds
+        SecurityGroupIds: !If [HasSecurityGroups, !Ref SecurityGroupIds, !Ref AWS::NoValue]
+        EndpointPublicAccess: true
+        EndpointPrivateAccess: false
+
+Conditions:
+  HasSecurityGroups: !Not [!Equals [!Join ['', !Ref SecurityGroupIds], '']]
+
+Outputs:
+  ClusterName:
+    Description: EKS cluster name
+    Value: !Ref EksCluster
+  ClusterEndpoint:
+    Description: EKS API endpoint
+    Value: !GetAtt EksCluster.Endpoint
+  ClusterRoleArn:
+    Description: IAM role ARN used by EKS
+    Value: !GetAtt EksClusterRole.Arn
