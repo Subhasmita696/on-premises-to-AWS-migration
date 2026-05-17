@@ -1,0 +1,89 @@
+name: Build and Deploy to AWS ECS
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-1.amazonaws.com
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsRole
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: Login to Amazon ECR
+      run: |
+        aws ecr get-login-password --region ${{ env.AWS_REGION }} | \
+        docker login --username AWS --password-stdin ${{ env.ECR_REGISTRY }}
+
+    - name: Build Docker images
+      run: |
+        docker build -t ${{ env.ECR_REGISTRY }}/user-service:${{ github.sha }} ./microservices/user-service
+        docker build -t ${{ env.ECR_REGISTRY }}/order-service:${{ github.sha }} ./microservices/order-service
+        docker build -t ${{ env.ECR_REGISTRY }}/payment-service:${{ github.sha }} ./microservices/payment-service
+
+    - name: Push images to ECR
+      run: |
+        docker push ${{ env.ECR_REGISTRY }}/user-service:${{ github.sha }}
+        docker push ${{ env.ECR_REGISTRY }}/order-service:${{ github.sha }}
+        docker push ${{ env.ECR_REGISTRY }}/payment-service:${{ github.sha }}
+        
+        # Tag as latest for main branch
+        if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          docker tag ${{ env.ECR_REGISTRY }}/user-service:${{ github.sha }} ${{ env.ECR_REGISTRY }}/user-service:latest
+          docker tag ${{ env.ECR_REGISTRY }}/order-service:${{ github.sha }} ${{ env.ECR_REGISTRY }}/order-service:latest
+          docker tag ${{ env.ECR_REGISTRY }}/payment-service:${{ github.sha }} ${{ env.ECR_REGISTRY }}/payment-service:latest
+          
+          docker push ${{ env.ECR_REGISTRY }}/user-service:latest
+          docker push ${{ env.ECR_REGISTRY }}/order-service:latest
+          docker push ${{ env.ECR_REGISTRY }}/payment-service:latest
+        fi
+
+    - name: Run security scan
+      run: |
+        # Scan for vulnerabilities
+        aws ecr describe-images \
+          --repository-name user-service \
+          --image-ids imageTag=${{ github.sha }} \
+          --query 'imageDetails[0].imageScanFindings.findingSeverityCounts'
+
+    - name: Deploy to ECS
+      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      run: |
+        # Update ECS task definitions
+        for service in user-service order-service payment-service; do
+          aws ecs update-service \
+            --cluster prod-cluster \
+            --service $service \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+        done
+
+    - name: Notify deployment
+      if: always()
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const status = '${{ job.status }}' === 'success' ? '✅' : '❌';
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: `${status} Deployment ${{ job.status }} for commit ${{ github.sha }}`
+          })

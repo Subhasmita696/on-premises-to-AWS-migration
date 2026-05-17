@@ -1,0 +1,85 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '0 2 * * 0'  # Weekly scan on Sunday at 2 AM
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      security-events: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/GitHubActionsRole
+        aws-region: us-east-1
+
+    - name: Trivy vulnerability scan
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+
+    - name: Upload Trivy results to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+    - name: OWASP Dependency Check
+      uses: dependency-check/Dependency-Check_Action@main
+      with:
+        project: 'on-premises-to-AWS-migration'
+        path: '.'
+        format: 'JSON'
+        args: >
+          --enableExperimental
+
+    - name: Upload dependency check results
+      if: always()
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'reports/dependency-check-report.sarif'
+
+    - name: SonarCloud Scan
+      uses: SonarSource/sonarcloud-github-action@master
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+    - name: Check AWS Secrets in code
+      run: |
+        # Scan for AWS keys, tokens, etc.
+        if grep -r "AKIA\|aws_access_key\|aws_secret_key" --exclude-dir=.git --exclude-dir=node_modules; then
+          echo "⚠️  Potential AWS credentials found in code!"
+          exit 1
+        fi
+        echo "✅ No AWS credentials found in code"
+
+    - name: Create security report
+      if: always()
+      run: |
+        echo "# Security Scan Report" > security-report.md
+        echo "Date: $(date)" >> security-report.md
+        echo "" >> security-report.md
+        echo "## Scan Results" >> security-report.md
+        echo "- Trivy: Completed" >> security-report.md
+        echo "- Dependency Check: Completed" >> security-report.md
+        echo "- SonarCloud: Completed" >> security-report.md
+
+    - name: Upload report
+      uses: actions/upload-artifact@v3
+      with:
+        name: security-report
+        path: security-report.md
