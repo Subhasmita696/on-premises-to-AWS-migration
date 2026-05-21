@@ -1,121 +1,47 @@
-# On-Premises to AWS Migration - Microservices Architecture
+# DevOps-Ready AWS GitOps Template
 
-## Project Overview
+This repository demonstrates a reusable DevOps delivery pattern for AWS.
+It is designed for platform teams, DevOps engineers, and anyone who wants to copy a production-style deployment model.
 
-This repository contains a comprehensive guide and implementation for migrating on-premises microservices applications to Amazon Web Services (AWS).
+## What this repo shows
 
-## Repository Structure
+- **AWS ECR** as a reusable image registry module
+- **AWS EKS** as a reusable Kubernetes cluster module
+- **Argo CD** for GitOps-driven deployment sync
+- **Helm** for reusable application packaging
+- **GitHub Actions** for CI/CD automation
+- **SonarQube** for code quality validation
 
-```
-├── docs/                          # Documentation
-│   ├── MIGRATION_GUIDE.md        # Step-by-step migration guide
-│   ├── ARCHITECTURE.md           # AWS architecture design
-│   ├── SECURITY.md               # Security best practices
-│   └── COST_OPTIMIZATION.md      # Cost optimization strategies
-├── infrastructure/               # Infrastructure as Code
-│   ├── terraform/               # Terraform configurations
-│   ├── cloudformation/          # CloudFormation templates
-│   └── vpc-setup.yaml           # VPC and networking setup
-├── microservices/               # Microservices applications
-│   ├── user-service/            # User management service
-│   ├── order-service/           # Order processing service
-│   └── payment-service/         # Payment processing service
-├── .github/workflows/           # CI/CD pipelines
-│   ├── deploy.yml              # Deployment workflow
-│   ├── build-test.yml          # Build and test workflow
-│   └── security-scan.yml       # Security scanning workflow
-├── scripts/                     # Utility scripts
-│   ├── setup-aws.sh            # AWS environment setup
-│   ├── deploy-services.sh      # Service deployment script
-│   └── configure-ecr.sh        # ECR configuration
-└── docker-compose.yml          # Local development setup
-```
+## DevOps modules
 
-## Quick Start
+- `modules/aws_ecr_repository/` — reusable Terraform module for creating ECR repositories
+- `modules/aws_eks_cluster/` — reusable Terraform module for provisioning EKS clusters and node groups
+- `charts/app/` — generic Helm chart for deploying containerized apps
+- `argocd/application.yaml` — reusable Argo CD application manifest
+- `.github/workflows/terraform.yml` — reusable CI/CD pipeline for build, scan, infra, and GitOps deploy
 
-### Prerequisites
-- AWS Account
-- GitHub Account
-- Docker installed locally
-- AWS CLI configured
-- Git installed
+## Repo structure
 
-### Step 1: Clone the Repository
-```bash
-git clone https://github.com/Subhasmita696/on-premises-to-AWS-migration.git
-cd on-premises-to-AWS-migration
-```
+- `providers.tf` — AWS provider configuration
+- `variables.tf` — root variables for environment, cluster, and image configuration
+- `main.tf` — module orchestration pattern for infrastructure provisioning
+- `outputs.tf` — cluster and repository outputs for downstream use
+- `terraform.tfvars.example` — sample environment values
+- `app/` — minimal example app used to validate the pipeline
 
-### Step 2: Setup AWS Environment
-```bash
-chmod +x scripts/setup-aws.sh
-./scripts/setup-aws.sh
-```
+## Reuse workflow
 
-### Step 3: Configure AWS Credentials
-```bash
-aws configure
-```
+1. Copy the `modules/` folders into a new project.
+2. Use the `main.tf` pattern to call `aws_ecr_repository` and `aws_eks_cluster`.
+3. Update `terraform.tfvars` for your AWS account and environment.
+4. Use `charts/app/` and `argocd/application.yaml` as the application deployment template.
+5. Configure GitHub Secrets for AWS, ECR, SonarQube, and EKS cluster connection.
 
-### Step 4: Deploy to AWS
-```bash
-chmod +x scripts/deploy-services.sh
-./scripts/deploy-services.sh
-```
+## DevOps benefits
 
-## Migration Timeline
+- **Portable infrastructure**: isolated Terraform modules are easy to reuse in other repos.
+- **Standardized delivery**: the GitHub Actions workflow defines a repeatable build/scan/deploy process.
+- **GitOps readiness**: Argo CD manifest and Helm chart support declarative app delivery.
+- **Platform clarity**: the repo separates infrastructure, application packaging, and deployment logic.
 
-| Phase | Duration | Tasks |
-|-------|----------|-------|
-| **Assessment** | Week 1-2 | Inventory services, plan architecture |
-| **Preparation** | Week 3-4 | Containerize services, setup CI/CD |
-| **Testing** | Week 5-6 | UAT, performance testing |
-| **Deployment** | Week 7-8 | Canary deployment, monitoring |
-| **Cutover** | Week 9 | Production migration |
-
-## AWS Services Used
-
-- **ECS Fargate** - Container orchestration
-- **ALB** - Application Load Balancer
-- **RDS** - Managed relational database
-- **ElastiCache** - In-memory caching
-- **S3** - Object storage
-- **CloudWatch** - Monitoring and logging
-- **CloudFormation** - Infrastructure as Code
-- **ECR** - Container registry
-
-## Key Features
-
-✅ **Containerized Microservices** - Docker containers for each service  
-✅ **CI/CD Pipeline** - GitHub Actions for automated deployment  
-✅ **Infrastructure as Code** - Terraform and CloudFormation templates  
-✅ **Security** - SSL/TLS, IAM policies, security groups  
-✅ **Monitoring** - CloudWatch dashboards and alarms  
-✅ **High Availability** - Multi-AZ deployment  
-✅ **Auto-scaling** - Dynamic scaling based on load  
-
-## Getting Help
-
-- 📖 See [MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) for detailed steps
-- 🏗️ See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for system design
-- 🔒 See [SECURITY.md](docs/SECURITY.md) for security guidelines
-- 💰 See [COST_OPTIMIZATION.md](docs/COST_OPTIMIZATION.md) for cost tips
-
-## Contributing
-
-1. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-2. Commit your changes (`git commit -m 'Add AmazingFeature'`)
-3. Push to the branch (`git push origin feature/AmazingFeature`)
-4. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Contact & Support
-
-For questions or support, please open an issue in the GitHub repository.
-
----
-
-**Last Updated**: May 17, 2026
+> Use this repo as a reusable DevOps template for AWS application delivery across teams and projects.
