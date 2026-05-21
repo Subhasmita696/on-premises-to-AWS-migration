@@ -1,132 +1,47 @@
-# On-Premises to AWS Migration - Microservices Demo
+# DevOps-Ready AWS GitOps Template
 
-## Project Overview
+This repository demonstrates a reusable DevOps delivery pattern for AWS.
+It is designed for platform teams, DevOps engineers, and anyone who wants to copy a production-style deployment model.
 
-This repository is now shaped for a microservices demo with a working local Docker Compose stack, AWS EKS infrastructure templates, Helm deployments, and Argo CD application manifests.
+## What this repo shows
 
-## Current Repository Structure
+- **AWS ECR** as a reusable image registry module
+- **AWS EKS** as a reusable Kubernetes cluster module
+- **Argo CD** for GitOps-driven deployment sync
+- **Helm** for reusable application packaging
+- **GitHub Actions** for CI/CD automation
+- **SonarQube** for code quality validation
 
-```
-├── .github/
-│   └── workflows/
-│       ├── deploy.yml
-│       ├── helm-lint-package.yml
-│       ├── security-scan.yml
-│       └── test.yml
-├── argocd/
-│   ├── app-of-apps.yaml
-│   ├── user-service-app.yaml
-│   ├── order-service-app.yaml
-│   └── payment-service-app.yaml
-├── helm/
-│   ├── user-service/
-│   ├── order-service/
-│   └── payment-service/
-├── infrastructure/
-│   ├── eks-vpc.yaml
-│   ├── eks-cluster.yaml
-│   ├── eks-nodegroup.yaml
-│   └── task-definition.json
-├── microservices/
-│   ├── user-service/
-│   ├── order-service/
-│   └── payment-service/
-├── scripts/
-│   ├── setup-aws.sh
-│   ├── deploy-services.sh
-│   └── init.sql
-├── docker-compose.yml
-├── ARCHITECTURE_DIAGRAMS.md     # System architecture diagram
-└── LICENSE
-```
+## DevOps modules
 
-> Note: The `docs/` folder is present but currently empty. The root `README.md` is the main documentation entry point.
+- `modules/aws_ecr_repository/` — reusable Terraform module for creating ECR repositories
+- `modules/aws_eks_cluster/` — reusable Terraform module for provisioning EKS clusters and node groups
+- `charts/app/` — generic Helm chart for deploying containerized apps
+- `argocd/application.yaml` — reusable Argo CD application manifest
+- `.github/workflows/terraform.yml` — reusable CI/CD pipeline for build, scan, infra, and GitOps deploy
 
-## Microservices
+## Repo structure
 
-Each service is packaged separately and includes its own Dockerfile, Node.js app, and package manifest:
+- `providers.tf` — AWS provider configuration
+- `variables.tf` — root variables for environment, cluster, and image configuration
+- `main.tf` — module orchestration pattern for infrastructure provisioning
+- `outputs.tf` — cluster and repository outputs for downstream use
+- `terraform.tfvars.example` — sample environment values
+- `app/` — minimal example app used to validate the pipeline
 
-- `microservices/user-service/`
-- `microservices/order-service/`
-- `microservices/payment-service/`
+## Reuse workflow
 
-Each service exposes a health endpoint and supports basic CRUD-style API operations for the demo.
+1. Copy the `modules/` folders into a new project.
+2. Use the `main.tf` pattern to call `aws_ecr_repository` and `aws_eks_cluster`.
+3. Update `terraform.tfvars` for your AWS account and environment.
+4. Use `charts/app/` and `argocd/application.yaml` as the application deployment template.
+5. Configure GitHub Secrets for AWS, ECR, SonarQube, and EKS cluster connection.
 
-## DevOps / Deployment
+## DevOps benefits
 
-### Local development
-- `docker-compose.yml` runs the three microservices plus PostgreSQL and Redis
-- `scripts/init.sql` initializes the local database schema for users, orders, and payments
+- **Portable infrastructure**: isolated Terraform modules are easy to reuse in other repos.
+- **Standardized delivery**: the GitHub Actions workflow defines a repeatable build/scan/deploy process.
+- **GitOps readiness**: Argo CD manifest and Helm chart support declarative app delivery.
+- **Platform clarity**: the repo separates infrastructure, application packaging, and deployment logic.
 
-### AWS infrastructure
-- `infrastructure/eks-vpc.yaml` creates VPC, subnets, NAT gateway, and routing for EKS
-- `infrastructure/eks-cluster.yaml` creates an EKS cluster with IAM role
-- `infrastructure/eks-nodegroup.yaml` creates a managed node group for workers
-- `infrastructure/task-definition.json` is a placeholder ECS task definition example
-
-### Helm deployment
-- `helm/user-service/`
-- `helm/order-service/`
-- `helm/payment-service/`
-
-Each chart contains deployment and service manifests, plus values for image repository and environment variables.
-
-### Argo CD
-- `argocd/app-of-apps.yaml` defines a parent Argo CD application
-- `argocd/user-service-app.yaml`
-- `argocd/order-service-app.yaml`
-- `argocd/payment-service-app.yaml`
-
-These Argo CD manifests are ready to sync Helm charts from this repository.
-
-### GitHub Actions
-- `.github/workflows/deploy.yml` — deployment workflow
-- `.github/workflows/test.yml` — unit/test workflow
-- `.github/workflows/security-scan.yml` — scan workflow
-- `.github/workflows/helm-lint-package.yml` — Helm lint/package workflow
-
-## DevOps Notes
-
-- The repository is currently focused on EKS and Helm deployment, not ECS production deployment.
-- The local demo stack is ready to run with Docker Compose.
-- Image repository values in `helm/*/values.yaml` should be updated with your registry.
-- Argo CD apps assume a GitHub repo URL and a Kubernetes cluster with Argo CD installed.
-
-## How to use
-
-1. Build and run locally:
-   ```bash
-   docker compose up --build
-   ```
-
-2. Initialize local DB schema:
-   - The `postgres` service mounts `scripts/init.sql` into the container.
-
-3. Deploy Helm charts when ready:
-   ```bash
-   helm install user-service helm/user-service
-   helm install order-service helm/order-service
-   helm install payment-service helm/payment-service
-   ```
-
-4. Sync Argo CD apps after installing Argo CD:
-   - Create the `argocd` namespace and apply `argocd/app-of-apps.yaml`
-
-## What is complete
-
-- Separate microservice apps are present and runnable
-- Separate Dockerfiles exist for every service
-- EKS infrastructure templates are provided
-- Helm charts are provided for each service
-- Argo CD application manifests are provided
-- CI workflows exist for testing, security scanning, deployment, and Helm packaging
-
-## What still needs configuration
-
-- Replace `REPLACE_WITH_ECR_REGISTRY` values in `helm/*/values.yaml`
-- Configure AWS credentials and cluster access
-- Confirm the `docs/` folder contents if you want added documentation
-
-## License
-
-This project is licensed under the MIT License.
+> Use this repo as a reusable DevOps template for AWS application delivery across teams and projects.

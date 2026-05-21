@@ -1,0 +1,13 @@
+aws_region = "us-east-1"
+aws_profile = "default"
+environment = "dev"
+cluster_name = "app-cluster"
+kubernetes_version = "1.29"
+node_group_desired_capacity = 2
+node_group_min_capacity = 1
+node_group_max_capacity = 3
+node_group_instance_types = ["t3.medium"]
+vpc_cidr = "10.0.0.0/16"
+ecr_repository_name = "app-repo"
+application_name = "sample-app"
+container_port = 80
